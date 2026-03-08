@@ -1,0 +1,90 @@
+/* Base Styles */
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+html {
+    scroll-behavior: smooth;
+}
+
+body {
+    font-family: "Space Grotesk", sans-serif;
+    background-color: #04040d;
+    color: #e2e8f0;
+    overflow-x: hidden;
+}
+
+/* Selección personalizada */
+::selection {
+    background-color: #3c3cf6;
+    color: white;
+}
+
+/* Scroll personalizado */
+::-webkit-scrollbar {
+    width: 8px;
+}
+
+::-webkit-scrollbar-track {
+    background: rgba(60, 60, 246, 0.1);
+}
+
+::-webkit-scrollbar-thumb {
+    background: #3c3cf6;
+    border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: #00f2ff;
+}
+
+/* Tipografía */
+h1, h2, h3, h4, h5, h6 {
+    font-weight: 900;
+    letter-spacing: -0.04em;
+}
+
+p {
+    font-weight: 300;
+    line-height: 1.6;
+}
+
+/* Enlaces */
+a {
+    text-decoration: none;
+    transition: all 0.3s ease;
+}
+
+a:focus {
+    outline: 2px solid #00f2ff;
+    outline-offset: 2px;
+}
+
+/* Botones */
+button {
+    cursor: pointer;
+    border: none;
+    font-family: inherit;
+    transition: all 0.3s ease;
+}
+
+button:focus {
+    outline: 2px solid #3c3cf6;
+    outline-offset: 2px;
+}
+
+/* Inputs */
+input:focus {
+    outline: 2px solid #3c3cf6;
+    outline-offset: 2px;
+}
+
+/* Imágenes */
+img {
+    max-width: 100%;
+    height: auto;
+    display: block;
+}

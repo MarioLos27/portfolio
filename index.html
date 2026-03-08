@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html class="dark" lang="es">
+<head>
+    <meta charset="utf-8"/>
+    <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+    <title>MARIO.EXE | Tactical HUD Terminal</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+    
+    <!-- Tailwind Configuration -->
+    <script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "primary": "#3c3cf6",
+                        "cyan-glow": "#00f2ff",
+                        "background-light": "#f5f5f8",
+                        "background-dark": "#04040d",
+                    },
+                    fontFamily: {
+                        "display": ["Space Grotesk", "sans-serif"]
+                    },
+                    borderRadius: {
+                        "DEFAULT": "0.125rem",
+                    },
+                },
+            },
+        }
+    </script>
+    
+    <!-- Tailwind Styles -->
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .pixel-border {
+                border: 2px solid #3c3cf6;
+                box-shadow: 0 0 15px rgba(60, 60, 246, 0.3), inset 0 0 10px rgba(60, 60, 246, 0.1);
+                position: relative;
+            }
+            .scanline {
+                background: linear-gradient(to bottom, rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.04), rgba(0, 255, 0, 0.01), rgba(0, 255, 0, 0.04));
+                background-size: 100% 2px, 3px 100%;
+                pointer-events: none;
+            }
+            .glow-text {
+                text-shadow: 0 0 10px rgba(0, 242, 255, 0.7);
+            }
+            .hud-line {
+                background: linear-gradient(90deg, transparent, #00f2ff, transparent);
+                height: 1px;
+                width: 100%;
+                opacity: 0.3;
+            }
+            .data-bar {
+                animation: dataFlow 3s infinite linear;
+            }
+            @keyframes dataFlow {
+                0% { transform: translateY(100%); }
+                100% { transform: translateY(-100%); }
+            }
+            .pulse-slow {
+                animation: pulse 4s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+            }
+            @keyframes pulse {
+                0%, 100% { opacity: 0.8; }
+                50% { opacity: 0.3; }
+            }
+            .glitch-hover:hover {
+                text-shadow: 2px 0 #ff00c1, -2px 0 #00fff9;
+            }
+            .dossier-checkbox:checked ~ .dossier-content {
+                max-height: 1000px;
+                opacity: 1;
+                margin-top: 1.5rem;
+                padding-top: 1.5rem;
+                border-top: 1px solid rgba(60, 60, 246, 0.2);
+            }
+            .dossier-checkbox:checked ~ label .expand-icon {
+                transform: rotate(180deg);
+            }
+            .dossier-content {
+                max-height: 0;
+                opacity: 0;
+                overflow: hidden;
+                transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+            }
+        }
+    </style>
+    
+    <!-- CSS Modular -->
+    <link rel="stylesheet" href="css/base.css">
+    <link rel="stylesheet" href="css/animations.css">
+    <link rel="stylesheet" href="css/components.css">
+    <link rel="stylesheet" href="css/utilities.css">
+</head>
+<body class="bg-background-dark font-display text-slate-100 selection:bg-primary selection:text-white overflow-x-hidden">
+<div class="fixed inset-0 scanline opacity-30 z-50 pointer-events-none"></div>
+<div class="fixed top-4 left-4 w-12 h-12 border-t-2 border-l-2 border-cyan-glow/40 z-40 pointer-events-none"></div>
+<div class="fixed top-4 right-4 w-12 h-12 border-t-2 border-r-2 border-cyan-glow/40 z-40 pointer-events-none"></div>
+<div class="fixed bottom-4 left-4 w-12 h-12 border-b-2 border-l-2 border-cyan-glow/40 z-40 pointer-events-none"></div>
+<div class="fixed bottom-4 right-4 w-12 h-12 border-b-2 border-r-2 border-cyan-glow/40 z-40 pointer-events-none"></div>
+<div class="relative flex h-auto min-h-screen w-full flex-col">
+<header class="sticky top-0 z-40 w-full border-b border-primary/30 bg-background-dark/90 backdrop-blur-md px-6 md:px-12 py-3">
+<div class="max-w-[1400px] mx-auto flex items-center justify-between">
+<div class="flex items-center gap-4">
+<div class="flex flex-col">
+<h2 class="text-slate-100 text-lg font-black tracking-[0.2em] glow-text leading-none uppercase">System.Mario_Losada</h2>
+<span class="text-[10px] text-primary font-bold tracking-widest mt-1">RE_CORE_v2.4.0</span>
+</div>
+</div>
+<nav class="hidden md:flex items-center gap-10">
+<a class="text-slate-400 hover:text-cyan-glow text-xs font-black uppercase tracking-widest transition-all glitch-hover" href="#about">// Overview</a>
+<a class="text-slate-400 hover:text-cyan-glow text-xs font-black uppercase tracking-widest transition-all glitch-hover" href="#skills">// Capabilities</a>
+<a class="text-slate-400 hover:text-cyan-glow text-xs font-black uppercase tracking-widest transition-all glitch-hover" href="#dossier">// Dossier</a>
+<button class="group relative px-6 py-2 overflow-hidden">
+<div class="absolute inset-0 border border-cyan-glow/50 group-hover:border-cyan-glow transition-colors"></div>
+<div class="absolute inset-y-0 left-0 w-1 bg-cyan-glow group-hover:w-full transition-all duration-300 opacity-20"></div>
+<span class="relative text-cyan-glow text-xs font-black tracking-widest uppercase">Establish Connection</span>
+</button>
+</nav>
+</div>
+</header>
+<main class="flex-1 max-w-[1400px] mx-auto w-full px-6 md:px-12 py-12 lg:py-24">
+<section class="flex flex-col lg:flex-row gap-16 items-center mb-32">
+<div class="w-full lg:w-3/5">
+<div class="flex items-center gap-4 mb-6">
+<div class="h-[1px] w-12 bg-primary"></div>
+<span class="text-cyan-glow text-[10px] font-black tracking-[0.4em] uppercase">Tactical_Interface_Active</span>
+</div>
+<h1 class="text-6xl md:text-8xl font-black text-slate-100 leading-[0.9] tracking-tighter mb-8 italic uppercase animate-float">
+                    MARIO <br/>
+<span class="text-transparent bg-clip-text bg-gradient-to-r from-primary to-cyan-glow drop-shadow-[0_0_20px_rgba(0,242,255,0.3)] animate-glow-pulse">LOSADA</span>
+</h1>
+<div class="max-w-xl space-y-6">
+<p class="text-lg text-slate-400 leading-relaxed font-light border-l-2 border-cyan-glow/50 pl-6 py-2">
+                        Me apasiona crear soluciones tecnológicas que mejoren la experiencia del usuario y optimicen procesos. Especializado en Java, Kotlin y desarrollo web full-stack. 
+                        <span class="text-white font-bold">MARIO LOSADA ENRIQUEZ</span> — Software Developer | Málaga 🇪🇸
+                    </p>
+<div class="flex flex-wrap gap-4 pt-4">
+<button class="bg-primary hover:bg-primary/80 text-white px-10 py-4 font-black uppercase tracking-widest text-sm flex items-center gap-3 transition-all transform hover:-translate-y-1 shadow-[0_0_20px_rgba(60,60,246,0.5)] hover:shadow-[0_0_30px_rgba(60,60,246,0.8)]">
+<span class="material-symbols-outlined text-sm">terminal</span>
+                            Initialise_Boot
+                        </button>
+<button class="border border-slate-700 hover:border-cyan-glow text-slate-400 hover:text-cyan-glow px-10 py-4 font-black uppercase tracking-widest text-sm transition-all bg-white/5 hover:bg-cyan-glow/10 shadow-[0_0_15px_rgba(0,242,255,0.2)] hover:shadow-[0_0_25px_rgba(0,242,255,0.5)]">
+                            Download_Data.pkg
+                        </button>
+</div>
+</div>
+</div>
+<div class="w-full lg:w-2/5">
+<div class="pixel-border aspect-square w-full max-w-[500px] mx-auto bg-slate-900/40 relative overflow-hidden flex items-center justify-center p-8">
+<div class="absolute inset-0 flex justify-between px-4 py-8 opacity-20 pointer-events-none">
+<div class="w-[1px] h-full bg-cyan-glow pulse-slow"></div>
+<div class="w-[1px] h-full bg-cyan-glow pulse-slow"></div>
+<div class="w-[1px] h-full bg-cyan-glow pulse-slow"></div>
+<div class="w-[1px] h-full bg-cyan-glow pulse-slow"></div>
+</div>
+<div class="relative w-full h-full border border-primary/20 flex items-center justify-center">
+<div class="absolute w-4/5 h-4/5 rounded-full border border-dashed border-cyan-glow/20 animate-[spin_20s_linear_infinite]"></div>
+<div class="absolute w-2/3 h-2/3 rounded-full border border-primary/30 animate-[spin_15s_linear_infinite_reverse]"></div>
+<div class="relative w-full h-full overflow-hidden grid grid-cols-6 gap-2 px-6">
+<div class="relative bg-primary/5 h-full overflow-hidden">
+<div class="absolute top-0 w-full h-8 bg-cyan-glow/40 data-bar" style="animation-delay: 0.1s"></div>
+<div class="absolute top-1/4 w-full h-20 bg-primary/20 data-bar" style="animation-delay: 1.2s"></div>
+</div>
+<div class="relative bg-primary/5 h-full overflow-hidden">
+<div class="absolute top-0 w-full h-12 bg-cyan-glow/60 data-bar" style="animation-delay: 0.5s"></div>
+<div class="absolute top-2/3 w-full h-4 bg-primary/40 data-bar" style="animation-delay: 2.1s"></div>
+</div>
+<div class="relative bg-primary/5 h-full overflow-hidden">
+<div class="absolute top-0 w-full h-32 bg-primary/30 data-bar" style="animation-delay: 0.9s"></div>
+</div>
+<div class="relative bg-primary/5 h-full overflow-hidden">
+<div class="absolute top-0 w-full h-16 bg-cyan-glow/30 data-bar" style="animation-delay: 1.5s"></div>
+<div class="absolute top-1/2 w-full h-12 bg-primary/50 data-bar" style="animation-delay: 0.2s"></div>
+</div>
+<div class="relative bg-primary/5 h-full overflow-hidden">
+<div class="absolute top-0 w-full h-6 bg-cyan-glow/50 data-bar" style="animation-delay: 0.7s"></div>
+</div>
+<div class="relative bg-primary/5 h-full overflow-hidden">
+<div class="absolute top-0 w-full h-24 bg-primary/20 data-bar" style="animation-delay: 1.8s"></div>
+</div>
+</div>
+<div class="absolute top-4 left-4 flex flex-col">
+<span class="text-[8px] text-cyan-glow font-black tracking-widest uppercase">Traffic_Analysis</span>
+<span class="text-[14px] text-white font-black">99.9% SYNC</span>
+</div>
+<div class="absolute bottom-4 right-4 flex flex-col text-right">
+<span class="text-[8px] text-primary font-black tracking-widest uppercase">Buffer_State</span>
+<span class="text-[14px] text-white font-black">OPTIMIZED</span>
+</div>
+</div>
+<div class="absolute top-0 left-0 w-4 h-4 border-t-2 border-l-2 border-cyan-glow"></div>
+<div class="absolute top-0 right-0 w-4 h-4 border-t-2 border-r-2 border-cyan-glow"></div>
+<div class="absolute bottom-0 left-0 w-4 h-4 border-b-2 border-l-2 border-cyan-glow"></div>
+<div class="absolute bottom-0 right-0 w-4 h-4 border-b-2 border-r-2 border-cyan-glow"></div>
+</div>
+</div>
+</section>
+<section class="mb-32" id="about">
+<div class="flex items-center gap-6 mb-12">
+<h2 class="text-4xl font-black text-white uppercase tracking-[-0.05em]"><span class="text-primary mr-4">//</span><span class="animate-glow-pulse">Overview</span></h2>
+<div class="flex-grow h-[1px] bg-gradient-to-r from-primary/50 to-transparent"></div>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-4 gap-1">
+<div class="md:col-span-3 bg-slate-900/40 p-10 border border-primary/20 relative group hover:border-primary/50 transition-all shadow-[0_0_20px_rgba(60,60,246,0.1)] hover:shadow-[0_0_30px_rgba(60,60,246,0.2)]">
+<div class="absolute top-0 left-0 w-2 h-2 bg-cyan-glow"></div>
+<div class="absolute inset-0 bg-gradient-to-br from-primary/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity"></div>
+<p class="text-xl leading-relaxed text-slate-300 font-light relative z-10">
+                        Desarrollador de software con experiencia en Java, Kotlin, Android Studio, HTML, CSS y JavaScript. Especializado en arquitectura de software limpia, diseño de patrones y desarrollo orientado a objetos. Apasionado por crear soluciones tecnológicas que mejoren la experiencia del usuario y estoy completamente abierto a aprender cosas nueva y trabajar en equipo.
+                    </p>
+<div class="mt-8 flex gap-8 relative z-10">
+<div class="flex flex-col">
+<span class="text-[10px] text-primary font-black uppercase tracking-widest mb-1">Ubicación</span>
+<span class="text-white font-bold text-sm">Málaga, España</span>
+</div>
+<div class="flex flex-col">
+<span class="text-[10px] text-primary font-black uppercase tracking-widest mb-1">Teléfono</span>
+<span class="text-white font-bold text-sm">+34 657431791</span>
+</div>
+</div>
+</div>
+<div class="bg-primary/10 border border-primary/20 p-10 flex flex-col justify-center items-center text-center relative group hover:border-primary/50 hover:bg-primary/20 transition-all duration-300 shadow-[0_0_20px_rgba(60,60,246,0.2)]">
+<div class="absolute inset-0 bg-gradient-to-br from-primary/10 to-cyan-glow/10 opacity-0 group-hover:opacity-100 transition-opacity duration-300 rounded"></div>
+<span class="text-6xl font-black text-cyan-glow mb-2 drop-shadow-[0_0_15px_rgba(0,242,255,0.4)]">08</span>
+<span class="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">Projects_Built</span>
+</div>
+</div>
+</section>
+<section class="mb-32" id="skills">
+<div class="flex items-center gap-6 mb-12">
+<h2 class="text-4xl font-black text-white uppercase tracking-[-0.05em]"><span class="text-primary mr-4">//</span><span class="animate-glow-pulse">Capabilities</span></h2>
+<div class="flex-grow h-[1px] bg-gradient-to-r from-primary/50 to-transparent"></div>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-x-20 gap-y-12">
+<div class="group">
+<div class="flex justify-between items-end mb-3">
+<div class="flex items-center gap-3">
+<div class="w-2 h-2 bg-cyan-glow"></div>
+<span class="font-black text-white uppercase text-xs tracking-[0.2em]">Frontend_Engine</span>
+</div>
+<span class="text-cyan-glow font-black text-xs">85%</span>
+</div>
+<div class="h-2 bg-slate-900 border border-slate-800 p-[2px] relative overflow-hidden group-hover:border-cyan-glow/50 transition-colors">
+<div class="h-full bg-primary shadow-[0_0_15px_rgba(60,60,246,0.6)] w-[85%] relative group-hover:shadow-[0_0_25px_rgba(60,60,246,0.8)] transition-all">
+<div class="absolute right-0 top-0 h-full w-2 bg-white/40"></div>
+</div>
+</div>
+</div>
+<div class="group">
+<div class="flex justify-between items-end mb-3">
+<div class="flex items-center gap-3">
+<div class="w-2 h-2 bg-primary"></div>
+<span class="font-black text-white uppercase text-xs tracking-[0.2em]">Backend_Core</span>
+</div>
+<span class="text-primary font-black text-xs">95%</span>
+</div>
+<div class="h-2 bg-slate-900 border border-slate-800 p-[2px] relative overflow-hidden group-hover:border-primary/50 transition-colors">
+<div class="h-full bg-primary/70 shadow-[0_0_15px_rgba(60,60,246,0.4)] w-[95%] relative group-hover:shadow-[0_0_25px_rgba(60,60,246,0.6)] transition-all">
+<div class="absolute right-0 top-0 h-full w-2 bg-white/20"></div>
+</div>
+</div>
+</div>
+<div class="group">
+<div class="flex justify-between items-end mb-3">
+<div class="flex items-center gap-3">
+<div class="w-2 h-2 bg-cyan-glow"></div>
+<span class="font-black text-white uppercase text-xs tracking-[0.2em]">UX_Architecture</span>
+</div>
+<span class="text-cyan-glow font-black text-xs">82%</span>
+</div>
+<div class="h-2 bg-slate-900 border border-slate-800 p-[2px] relative overflow-hidden">
+<div class="h-full bg-primary shadow-[0_0_15px_rgba(60,60,246,0.6)] w-[82%] relative">
+<div class="absolute right-0 top-0 h-full w-2 bg-white/40"></div>
+</div>
+</div>
+</div>
+<div class="group">
+<div class="flex justify-between items-end mb-3">
+<div class="flex items-center gap-3">
+<div class="w-2 h-2 bg-primary"></div>
+<span class="font-black text-white uppercase text-xs tracking-[0.2em]">Deployment_Ops</span>
+</div>
+<span class="text-primary font-black text-xs">75%</span>
+</div>
+<div class="h-2 bg-slate-900 border border-slate-800 p-[2px] relative overflow-hidden">
+<div class="h-full bg-primary/70 shadow-[0_0_15px_rgba(60,60,246,0.4)] w-[75%] relative">
+<div class="absolute right-0 top-0 h-full w-2 bg-white/20"></div>
+</div>
+</div>
+</div>
+</div>
+</section>
+<section class="mb-32" id="dossier">
+<div class="flex items-center gap-6 mb-12">
+<h2 class="text-4xl font-black text-white uppercase tracking-[-0.05em]"><span class="text-primary mr-4">//</span><span class="animate-glow-pulse">Technical_Dossier</span></h2>
+<div class="flex-grow h-[1px] bg-gradient-to-r from-primary/50 to-transparent"></div>
+</div>
+<div class="space-y-4">
+<div class="bg-slate-900/40 border border-primary/20 p-2 relative">
+<input class="hidden dossier-checkbox" id="mod-01" type="checkbox"/>
+<label class="flex items-center justify-between p-4 cursor-pointer hover:bg-primary/5 transition-colors" for="mod-01">
+<div class="flex items-center gap-6">
+<span class="text-primary font-black text-sm tracking-widest">MOD_01</span>
+<h3 class="text-xl font-bold text-white uppercase tracking-tight">Programming_Languages</h3>
+</div>
+<span class="material-symbols-outlined text-cyan-glow transition-transform duration-300 expand-icon">expand_more</span>
+</label>
+<div class="dossier-content px-6 pb-6">
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+<div class="space-y-4">
+<div class="flex items-center gap-2">
+<div class="w-1 h-4 bg-cyan-glow"></div>
+<h4 class="text-white font-bold text-sm uppercase tracking-widest">JavaScript / HTML / CSS</h4>
+</div>
+<ul class="space-y-2 text-xs text-slate-400">
+<li class="flex gap-2">
+<span class="text-cyan-glow">▹</span>
+<span>Maquetación web profesional con HTML, CSS y JavaScript.</span>
+</li>
+<li class="flex gap-2">
+<span class="text-cyan-glow">▹</span>
+<span>Conocimiento profundo en diseño de interfaces y UX.</span>
+</li>
+<li class="flex gap-2">
+<span class="text-cyan-glow">▹</span>
+<span>Programación orientada a objetos y patrones de diseño.</span>
+</li>
+</ul>
+</div>
+<div class="space-y-4">
+<div class="flex items-center gap-2">
+<div class="w-1 h-4 bg-primary"></div>
+<h4 class="text-white font-bold text-sm uppercase tracking-widest">Java / Kotlin</h4>
+</div>
+<ul class="space-y-2 text-xs text-slate-400">
+<li class="flex gap-2">
+<span class="text-primary">▹</span>
+<span>Desarrollo en Java con programación orientada a objetos.</span>
+</li>
+<li class="flex gap-2">
+<span class="text-primary">▹</span>
+<span>Programación en Kotlin y diseño de interfaces con XML en Android Studio.</span>
+</li>
+<li class="flex gap-2">
+<span class="text-primary">▹</span>
+<span>Conocimientos sólidos en arquitectura de aplicaciones.</span>
+</li>
+</ul>
+</div>
+<div class="space-y-4">
+<div class="flex items-center gap-2">
+<div class="w-1 h-4 bg-cyan-glow"></div>
+<h4 class="text-white font-bold text-sm uppercase tracking-widest">Python / SQL</h4>
+</div>
+<ul class="space-y-2 text-xs text-slate-400">
+<li class="flex gap-2">
+<span class="text-cyan-glow">▹</span>
+<span>Programación en Python a nivel intermedio.</span>
+</li>
+<li class="flex gap-2">
+<span class="text-cyan-glow">▹</span>
+<span>Gestión de bases de datos SQL y MariaDB.</span>
+</li>
+</ul>
+</div>
+</div>
+</div>
+</div>
+<div class="bg-slate-900/40 border border-primary/20 p-2 relative">
+<input class="hidden dossier-checkbox" id="mod-02" type="checkbox"/>
+<label class="flex items-center justify-between p-4 cursor-pointer hover:bg-primary/5 transition-colors" for="mod-02">
+<div class="flex items-center gap-6">
+<span class="text-primary font-black text-sm tracking-widest">MOD_02</span>
+<h3 class="text-xl font-bold text-white uppercase tracking-tight">Frameworks_&amp;_Libraries</h3>
+</div>
+<span class="material-symbols-outlined text-cyan-glow transition-transform duration-300 expand-icon">expand_more</span>
+</label>
+<div class="dossier-content px-6 pb-6">
+<div class="grid grid-cols-1 md:grid-cols-2 gap-12">
+<div class="space-y-4 border-l border-primary/20 pl-6">
+<h4 class="text-cyan-glow font-black text-xs tracking-[0.2em] uppercase">Frontend_Stack</h4>
+<div class="space-y-6">
+<div>
+<div class="text-white font-bold text-sm mb-1">React / Next.js</div>
+<p class="text-xs text-slate-500 italic mb-2">Proficiency: Master</p>
+<ul class="text-xs text-slate-400 space-y-1">
+<li>• SSR/SSG Optimization</li>
+<li>• Custom Hook Architectures</li>
+<li>• State Management (Zustand, Redux Toolkit)</li>
+</ul>
+</div>
+<div>
+<div class="text-white font-bold text-sm mb-1">Tailwind CSS</div>
+<p class="text-xs text-slate-500 italic mb-2">Proficiency: Expert</p>
+<ul class="text-xs text-slate-400 space-y-1">
+<li>• Design System Implementation</li>
+<li>• Dynamic Theme Engines</li>
+</ul>
+</div>
+</div>
+</div>
+<div class="space-y-4 border-l border-primary/20 pl-6">
+<h4 class="text-primary font-black text-xs tracking-[0.2em] uppercase">Backend_Stack</h4>
+<div class="space-y-6">
+<div>
+<div class="text-white font-bold text-sm mb-1">Node.js / NestJS</div>
+<p class="text-xs text-slate-500 italic mb-2">Proficiency: Advanced</p>
+<ul class="text-xs text-slate-400 space-y-1">
+<li>• Microservices Architecture</li>
+<li>• GraphQL &amp; REST API Design</li>
+<li>• WebSockets for Real-time Data</li>
+</ul>
+</div>
+<div>
+<div class="text-white font-bold text-sm mb-1">Prisma / TypeORM</div>
+<p class="text-xs text-slate-500 italic mb-2">Proficiency: Advanced</p>
+<ul class="text-xs text-slate-400 space-y-1">
+<li>• Database Schema Modeling</li>
+<li>• Query Optimization</li>
+</ul>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="bg-slate-900/40 border border-primary/20 p-2 relative">
+<input class="hidden dossier-checkbox" id="mod-03" type="checkbox"/>
+<label class="flex items-center justify-between p-4 cursor-pointer hover:bg-primary/5 transition-colors" for="mod-03">
+<div class="flex items-center gap-6">
+<span class="text-primary font-black text-sm tracking-widest">MOD_03</span>
+<h3 class="text-xl font-bold text-white uppercase tracking-tight">DevOps_Tools</h3>
+</div>
+<span class="material-symbols-outlined text-cyan-glow transition-transform duration-300 expand-icon">expand_more</span>
+</label>
+<div class="dossier-content px-6 pb-6">
+<div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
+<div class="bg-slate-950/50 p-4 border border-slate-800 flex flex-col items-center text-center group hover:border-primary/50 transition-all hover:bg-slate-900 shadow-[0_0_10px_rgba(60,60,246,0.1)] hover:shadow-[0_0_20px_rgba(60,60,246,0.3)]">
+<span class="material-symbols-outlined text-primary mb-2 group-hover:animate-float">cloud</span>
+<span class="text-white font-bold text-xs uppercase mb-1">Docker</span>
+<span class="text-[9px] text-slate-500">Containerization &amp; Orchestration</span>
+</div>
+<div class="bg-slate-950/50 p-4 border border-slate-800 flex flex-col items-center text-center group hover:border-cyan-glow/50 transition-all hover:bg-slate-900 shadow-[0_0_10px_rgba(0,242,255,0.1)] hover:shadow-[0_0_20px_rgba(0,242,255,0.3)]">
+<span class="material-symbols-outlined text-cyan-glow mb-2 group-hover:animate-float">bolt</span>
+<span class="text-white font-bold text-xs uppercase mb-1">Github Actions</span>
+<span class="text-[9px] text-slate-500">CI/CD Pipeline Automation</span>
+</div>
+<div class="bg-slate-950/50 p-4 border border-slate-800 flex flex-col items-center text-center group hover:border-primary/50 transition-all hover:bg-slate-900 shadow-[0_0_10px_rgba(60,60,246,0.1)] hover:shadow-[0_0_20px_rgba(60,60,246,0.3)]">
+<span class="material-symbols-outlined text-primary mb-2 group-hover:animate-float">storage</span>
+<span class="text-white font-bold text-xs uppercase mb-1">PostgreSQL</span>
+<span class="text-[9px] text-slate-500">Advanced RDBMS Management</span>
+</div>
+<div class="bg-slate-950/50 p-4 border border-slate-800 flex flex-col items-center text-center group hover:border-cyan-glow/50 transition-all hover:bg-slate-900 shadow-[0_0_10px_rgba(0,242,255,0.1)] hover:shadow-[0_0_20px_rgba(0,242,255,0.3)]">
+<span class="material-symbols-outlined text-cyan-glow mb-2 group-hover:animate-float">terminal</span>
+<span class="text-white font-bold text-xs uppercase mb-1">Bash/Zsh</span>
+<span class="text-[9px] text-slate-500">Shell Scripting &amp; Automation</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-16 mb-32">
+<section id="education">
+<div class="flex items-center gap-4 mb-10">
+<span class="text-primary material-symbols-outlined text-2xl">memory</span>
+<h2 class="text-2xl font-black text-white uppercase tracking-widest">Training_History</h2>
+</div>
+<div class="space-y-4">
+<div class="bg-slate-900/50 border border-primary/20 p-6 relative group hover:bg-slate-900 transition-all hover:border-cyan-glow/50 shadow-[0_0_20px_rgba(60,60,246,0.1)] hover:shadow-[0_0_30px_rgba(0,242,255,0.2)]">
+<div class="absolute left-0 top-0 bottom-0 w-1 bg-gradient-to-b from-cyan-glow to-primary opacity-0 group-hover:opacity-100 transition-opacity"></div>
+<div class="flex justify-between items-start mb-2">
+<h3 class="text-lg font-bold text-white uppercase tracking-tight">Bachillerato</h3>
+<span class="text-[10px] font-black text-primary px-2 py-0.5 border border-primary">COMPLETED</span>
+</div>
+<p class="text-cyan-glow font-bold text-xs uppercase tracking-widest">IES Huelin</p>
+<p class="text-slate-500 text-[10px] mt-4 uppercase tracking-tighter">Completado • Málaga</p>
+</div>
+<div class="bg-slate-900/50 border border-primary/20 p-6 relative group hover:bg-slate-900 transition-all hover:border-cyan-glow/50 shadow-[0_0_20px_rgba(60,60,246,0.1)] hover:shadow-[0_0_30px_rgba(0,242,255,0.2)]">
+<div class="absolute left-0 top-0 bottom-0 w-1 bg-gradient-to-b from-cyan-glow to-primary opacity-0 group-hover:opacity-100 transition-opacity"></div>
+<div class="flex justify-between items-start mb-2">
+<h3 class="text-lg font-bold text-white uppercase tracking-tight">FP DAM (Desarrollador Multiplataforma)</h3>
+<span class="text-[10px] font-black text-primary px-2 py-0.5 border border-primary">IN PROGRESS</span>
+</div>
+<p class="text-cyan-glow font-bold text-xs uppercase tracking-widest">Digitech</p>
+<p class="text-slate-500 text-[10px] mt-4 uppercase tracking-tighter">Formación Profesional • Málaga</p>
+</div>
+</div>
+</section>
+<section id="languages">
+<div class="flex items-center gap-4 mb-10">
+<span class="text-primary material-symbols-outlined text-2xl">public</span>
+<h2 class="text-2xl font-black text-white uppercase tracking-widest">Interface_Langs</h2>
+</div>
+<div class="grid grid-cols-2 gap-4">
+<div class="bg-slate-900/40 border border-slate-800 p-8 flex flex-col items-center justify-center relative group hover:border-cyan-glow/50 transition-all hover:bg-slate-900/70 shadow-[0_0_15px_rgba(0,242,255,0.1)] hover:shadow-[0_0_25px_rgba(0,242,255,0.3)]">
+<div class="text-cyan-glow font-black text-4xl mb-2 drop-shadow-[0_0_10px_rgba(0,242,255,0.4)] group-hover:text-white group-hover:drop-shadow-[0_0_15px_rgba(0,242,255,0.6)] transition-all">C1</div>
+<div class="text-white text-[10px] font-black uppercase tracking-[0.3em]">Español</div>
+<div class="text-slate-600 text-[8px] mt-2 uppercase">Native_System</div>
+</div>
+<div class="bg-slate-900/40 border border-slate-800 p-8 flex flex-col items-center justify-center relative group hover:border-primary/50 transition-all hover:bg-slate-900/70 shadow-[0_0_15px_rgba(60,60,246,0.1)] hover:shadow-[0_0_25px_rgba(60,60,246,0.3)]">
+<div class="text-primary font-black text-4xl mb-2 drop-shadow-[0_0_10px_rgba(60,60,246,0.4)] group-hover:drop-shadow-[0_0_15px_rgba(60,60,246,0.6)] transition-all">B1</div>
+<div class="text-white text-[10px] font-black uppercase tracking-[0.3em]">Inglés</div>
+<div class="text-slate-600 text-[8px] mt-2 uppercase">Avanzado_System</div>
+</div>
+</div>
+</section>
+</div>
+<section class="border-y border-primary/30 py-24 text-center relative overflow-hidden">
+<div class="absolute inset-0 bg-primary/5 opacity-40"></div>
+<div class="absolute inset-0 flex items-center justify-center opacity-[0.03] pointer-events-none">
+<span class="text-[20vw] font-black leading-none italic uppercase">CONTACT</span>
+</div>
+<div class="relative z-10 max-w-2xl mx-auto">
+<h2 class="text-5xl md:text-7xl font-black text-white mb-6 tracking-tighter italic drop-shadow-[0_0_20px_rgba(0,242,255,0.2)] uppercase">Establish COMMS?</h2>
+<p class="text-slate-400 text-xs mb-16 uppercase font-black tracking-[0.5em]">System ready for secure data exchange</p>
+<div class="flex flex-wrap justify-center gap-12">
+<a class="group" href="mailto:marioenriquez789@gmail.com">
+<div class="w-20 h-20 bg-primary/20 border border-primary flex items-center justify-center mb-4 group-hover:scale-110 group-hover:bg-primary transition-all duration-300 relative shadow-[0_0_20px_rgba(60,60,246,0.3)] group-hover:shadow-[0_0_35px_rgba(60,60,246,0.6)]">
+<div class="absolute -top-1 -left-1 w-2 h-2 bg-cyan-glow"></div>
+<span class="material-symbols-outlined text-white text-3xl">mail</span>
+</div>
+<span class="text-[10px] font-black text-slate-400 group-hover:text-cyan-glow transition-colors uppercase tracking-widest">Direct_Mail</span>
+</a>
+<a class="group" href="https://www.linkedin.com/in/mario-losada-enriquez/" target="_blank">
+<div class="w-20 h-20 bg-slate-900 border border-primary flex items-center justify-center mb-4 group-hover:scale-110 group-hover:bg-primary/40 transition-all duration-300 relative shadow-[0_0_15px_rgba(60,60,246,0.2)] group-hover:shadow-[0_0_30px_rgba(0,242,255,0.4)]">
+<span class="material-symbols-outlined text-white text-3xl">hub</span>
+</div>
+<span class="text-[10px] font-black text-slate-400 group-hover:text-cyan-glow transition-colors uppercase tracking-widest">LinkedIn_Node</span>
+</a>
+<a class="group" href="https://github.com/MarioLos27" target="_blank">
+<div class="w-20 h-20 bg-slate-900 border border-primary flex items-center justify-center mb-4 group-hover:scale-110 group-hover:bg-primary/40 transition-all duration-300 relative shadow-[0_0_15px_rgba(60,60,246,0.2)] group-hover:shadow-[0_0_30px_rgba(0,242,255,0.4)]">
+<span class="material-symbols-outlined text-white text-3xl">terminal</span>
+</div>
+<span class="text-[10px] font-black text-slate-400 group-hover:text-cyan-glow transition-colors uppercase tracking-widest">Git_Registry</span>
+</a>
+</div>
+</div>
+</section>
+</main>
+<footer class="py-12 px-6 md:px-12 border-t border-primary/10">
+    <div class="max-w-[1400px] mx-auto flex flex-col md:flex-row justify-between items-center gap-6">
+        <p class="text-slate-600 text-[10px] font-black uppercase tracking-[0.3em]">
+            © 2026 MARIO LOSADA ENRIQUEZ // DATA_UNIT_1.0.0
+        </p>
+        <div class="flex gap-10 items-center">
+            <div class="flex flex-col items-end">
+                <span class="text-[8px] text-primary font-black uppercase tracking-widest">System_Health</span>
+                <div class="flex gap-1 mt-1">
+                    <div class="w-1 h-3 bg-cyan-glow"></div>
+                    <div class="w-1 h-3 bg-cyan-glow"></div>
+                    <div class="w-1 h-3 bg-cyan-glow"></div>
+                    <div class="w-1 h-3 bg-cyan-glow/30"></div>
+                </div>
+            </div>
+            <div class="text-[8px] text-slate-600 font-black uppercase tracking-widest">
+                MAG: <span class="text-slate-400" id="malaga-time">--:--:--</span>
+            </div>
+        </div>
+    </div>
+</footer>
+</div>
+
+<!-- Script modulado -->
+<script type="module" src="js/main.js"></script>
+
+</body>
+</html>
